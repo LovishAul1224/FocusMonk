@@ -62,8 +62,6 @@ VITE_FIREBASE_APP_ID=your_app_id
 
 ## 🌍 Live Demo
 
-https://your-vercel-link.vercel.app
+https://focus-monk.vercel.app/
 
-## 📄 License
 
-This project is open-source and available under the MIT License.
