@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ReactLenis } from "lenis/react";
 import {
   Logo,
@@ -117,20 +117,12 @@ const Home = ({ darkMode, setDarkMode, handleLogin, loggingIn }) => {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", padding: "14px 16px", borderBottom: border }}>
             <div className="fm-mono" style={{ flex: "1 1 280px", display: "flex", alignItems: "center", gap: 10, padding: "0 14px", minHeight: 48, background: "var(--fm-bg)", border, borderRadius: 12, fontSize: 14, fontWeight: 500 }}>
               <LinkIcon size={16} />
-              youtube.com/watch?v=…
+              youtu.be/aqz-KE-bpKQ
             </div>
             <span style={{ minHeight: 48, display: "flex", alignItems: "center", padding: "0 18px", background: "#0B0B0F", color: "#FFFFFF", borderRadius: 12, fontWeight: 700 }}>Play</span>
             <span className="fm-mono fm-onink" style={{ minHeight: 48, display: "flex", alignItems: "center", padding: "0 16px", background: "var(--fm-acid)", border, borderRadius: 12, fontSize: 14 }}>24:13 LEFT</span>
           </div>
-          <div style={{ aspectRatio: "21 / 9", background: "#0B0B0F", display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-            <div style={{ width: 104, height: 104, borderRadius: 28, background: "var(--fm-acid)", border: "2.5px solid #FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <PlayIcon size={40} />
-            </div>
-            <span className="fm-mono" style={{ position: "absolute", left: 20, bottom: 18, color: "#EEE8FF", fontSize: 13, fontWeight: 500 }}>[ your video, nothing else ]</span>
-            <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 6, background: "var(--fm-track)" }}>
-              <div style={{ width: "38%", height: "100%", background: "var(--fm-cobalt)" }} />
-            </div>
-          </div>
+          <ShowcaseVideo reduceMotion={reduceMotion} />
         </div>
       </section>
 
@@ -273,7 +265,102 @@ const sticker = { padding: "12px 16px", border: "2.5px solid #0B0B0F", borderRad
 const stepArt = { justifySelf: "center", width: 220, height: 220, display: "flex", alignItems: "center", justifyContent: "center" };
 const themeBtn = { width: 64, height: 52, borderRadius: 11, display: "flex", alignItems: "center", justifyContent: "center" };
 
-const StepCard = ({ top, bg, fg, step, title, body, children }) => (
+// Product walkthrough in the landing showcase: plays muted and looping while
+// it's on screen; the viewer can turn the music on or pause it.
+const ShowcaseVideo = ({ reduceMotion }) => {
+  const ref = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const [progress, setProgress] = useState(0);
+  const userPaused = useRef(false);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || reduceMotion || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !userPaused.current) v.play().catch(() => {});
+        else if (!entry.isIntersecting) v.pause();
+      },
+      { threshold: 0.35 }
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, [reduceMotion]);
+
+  const togglePlay = () => {
+    const v = ref.current;
+    if (v.paused) {
+      userPaused.current = false;
+      v.play().catch(() => {});
+    } else {
+      userPaused.current = true;
+      v.pause();
+    }
+  };
+  const toggleSound = () => {
+    const v = ref.current;
+    v.muted = !v.muted;
+    setMuted(v.muted);
+    if (!v.muted && v.paused) {
+      userPaused.current = false;
+      v.play().catch(() => {});
+    }
+  };
+
+  const ctrl = { position: "absolute", minHeight: 44, minWidth: 44, justifyContent: "center", display: "flex", alignItems: "center", gap: 8, padding: "0 12px", borderRadius: 12, border: "2.5px solid #0B0B0F", boxShadow: "3px 3px 0 #0B0B0F", fontFamily: "var(--fm-mono)", fontWeight: 700, fontSize: 13 };
+
+  return (
+    <div style={{ aspectRatio: "16 / 9", background: "#0B0B0F", position: "relative" }}>
+      <video
+        ref={ref}
+        src="/media/focus-monk-demo.mp4"
+        poster="/media/focus-monk-demo-poster.jpg"
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        aria-label="Focus Monk walkthrough: playing a video, saving it, the focus timer and focus mode"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onTimeUpdate={(e) => setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 1))}
+        onClick={togglePlay}
+        style={{ width: "100%", height: "100%", display: "block", objectFit: "cover", cursor: "pointer" }}
+      />
+      {!playing && (
+        <button
+          type="button"
+          onClick={togglePlay}
+          aria-label="Play the walkthrough"
+          className="fm-btn"
+          style={{ position: "absolute", left: "50%", top: "50%", width: 104, height: 104, marginLeft: -52, marginTop: -52, borderRadius: 28, background: "var(--fm-acid)", border: "2.5px solid #FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}
+        >
+          <PlayIcon size={40} />
+        </button>
+      )}
+      <button type="button" onClick={togglePlay} aria-label={playing ? "Pause the walkthrough" : "Play the walkthrough"} className="fm-btn" style={{ ...ctrl, left: 16, bottom: 20, background: "#FFFFFF", color: "#0B0B0F" }}>
+        {playing ? (
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="#0B0B0F" /></svg>
+        ) : (
+          <PlayIcon size={14} />
+        )}
+        <span className="hidden sm:inline">{playing ? "PAUSE" : "PLAY"}</span>
+      </button>
+      <button type="button" onClick={toggleSound} aria-pressed={!muted} aria-label="Sound" className="fm-btn" style={{ ...ctrl, right: 16, bottom: 20, background: muted ? "#FFFFFF" : "var(--fm-acid)", color: "#0B0B0F" }}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B0B0F" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 9h4l5-4v14l-5-4H4z" fill="#0B0B0F" />
+          {muted ? <path d="M17 9l5 5M22 9l-5 5" /> : <path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12" />}
+        </svg>
+        <span className="hidden sm:inline">{muted ? "SOUND OFF" : "SOUND ON"}</span>
+      </button>
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 6, background: "var(--fm-track)" }}>
+        <div style={{ width: `${progress * 100}%`, height: "100%", background: "var(--fm-cobalt)", transition: "width .25s linear" }} />
+      </div>
+    </div>
+  );
+};
+
+const StepCard =({ top, bg, fg, step, title, body, children }) => (
   <article
     style={{ position: "sticky", top, minHeight: 380, boxSizing: "border-box", padding: "clamp(28px, 4vw, 52px)", background: bg, color: fg, border: "2.5px solid #0B0B0F", borderRadius: 28, boxShadow: "10px 10px 0 #0B0B0F", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))", gap: 32, alignItems: "center" }}
   >
